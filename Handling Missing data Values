@@ -1,0 +1,1674 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "15fe1cc8",
+   "metadata": {
+    "papermill": {
+     "duration": 0.005562,
+     "end_time": "2026-03-03T14:27:06.002197",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:05.996635",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "**This notebook is an exercise in the [Data Cleaning](https://www.kaggle.com/learn/data-cleaning) course.  You can reference the tutorial at [this link](https://www.kaggle.com/alexisbcook/handling-missing-values).**\n",
+    "\n",
+    "---\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "4d283674",
+   "metadata": {
+    "papermill": {
+     "duration": 0.004201,
+     "end_time": "2026-03-03T14:27:06.011036",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:06.006835",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "In this exercise, you'll apply what you learned in the **Handling missing values** tutorial.\n",
+    "\n",
+    "# Setup\n",
+    "\n",
+    "The questions below will give you feedback on your work. Run the following cell to set up the feedback system."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "id": "589de264",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:06.021142Z",
+     "iopub.status.busy": "2026-03-03T14:27:06.020787Z",
+     "iopub.status.idle": "2026-03-03T14:27:13.036410Z",
+     "shell.execute_reply": "2026-03-03T14:27:13.035165Z"
+    },
+    "papermill": {
+     "duration": 7.022591,
+     "end_time": "2026-03-03T14:27:13.038061",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:06.015470",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "name": "stderr",
+     "output_type": "stream",
+     "text": [
+      "/usr/local/lib/python3.11/dist-packages/learntools/data_cleaning/ex1.py:6: DtypeWarning: Columns (22,32) have mixed types. Specify dtype option on import or set low_memory=False.\n",
+      "  sf_permits = pd.read_csv(\"../input/building-permit-applications-data/Building_Permits.csv\")\n",
+      "/tmp/ipykernel_13/3419995878.py:3: DeprecationWarning: `product` is deprecated as of NumPy 1.25.0, and will be removed in NumPy 2.0. Please use `prod` instead.\n",
+      "  from learntools.data_cleaning.ex1 import *\n",
+      "/usr/local/lib/python3.11/dist-packages/learntools/data_cleaning/ex1.py:69: FutureWarning: DataFrame.fillna with 'method' is deprecated and will raise in a future version. Use obj.ffill() or obj.bfill() instead.\n",
+      "  _expected = sf_permits.fillna(method='bfill', axis=0).fillna(0)\n"
+     ]
+    },
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Setup Complete\n"
+     ]
+    }
+   ],
+   "source": [
+    "from learntools.core import binder\n",
+    "binder.bind(globals())\n",
+    "from learntools.data_cleaning.ex1 import *\n",
+    "print(\"Setup Complete\")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "66e70a82",
+   "metadata": {
+    "papermill": {
+     "duration": 0.004625,
+     "end_time": "2026-03-03T14:27:13.047735",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:13.043110",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "# 1) Take a first look at the data\n",
+    "\n",
+    "Run the next code cell to load in the libraries and dataset you'll use to complete the exercise."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "4fc286d7",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:13.058106Z",
+     "iopub.status.busy": "2026-03-03T14:27:13.057727Z",
+     "iopub.status.idle": "2026-03-03T14:27:13.090639Z",
+     "shell.execute_reply": "2026-03-03T14:27:13.089474Z"
+    },
+    "papermill": {
+     "duration": 0.039972,
+     "end_time": "2026-03-03T14:27:13.092269",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:13.052297",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "/kaggle/input/datasets/donesathvika/student-admission-record/student_admission_record_dirty.csv\n",
+      "/kaggle/input/datasets/organizations/theworldbank/education-statistics/edstats-excel-zip-72-mb-/EdStatsEXCEL.xlsx\n",
+      "/kaggle/input/datasets/organizations/theworldbank/education-statistics/edstats-csv-zip-32-mb-/EdStatsFootNote.csv\n",
+      "/kaggle/input/datasets/organizations/theworldbank/education-statistics/edstats-csv-zip-32-mb-/EdStatsSeries.csv\n",
+      "/kaggle/input/datasets/organizations/theworldbank/education-statistics/edstats-csv-zip-32-mb-/EdStatsData.csv\n",
+      "/kaggle/input/datasets/organizations/theworldbank/education-statistics/edstats-csv-zip-32-mb-/EdStatsCountry.csv\n",
+      "/kaggle/input/datasets/organizations/theworldbank/education-statistics/edstats-csv-zip-32-mb-/EdStatsCountry-Series.csv\n",
+      "/kaggle/input/building-permit-applications-data/Building_Permits.csv\n",
+      "/kaggle/input/building-permit-applications-data/DataDictionaryBuildingPermit.xlsx\n"
+     ]
+    }
+   ],
+   "source": [
+    "# modules we'll use\n",
+    "import pandas as pd\n",
+    "import numpy as np\n",
+    "import os\n",
+    "for dirname, _, filenames in os.walk('/kaggle/input'):\n",
+    "    for filename in filenames:\n",
+    "        print(os.path.join(dirname, filename))\n",
+    "\n",
+    "\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "dc4d067d",
+   "metadata": {
+    "papermill": {
+     "duration": 0.005343,
+     "end_time": "2026-03-03T14:27:13.102797",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:13.097454",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "Use the code cell below to print the first five rows of the `sf_permits` DataFrame."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "9f843bda",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:13.121173Z",
+     "iopub.status.busy": "2026-03-03T14:27:13.120210Z",
+     "iopub.status.idle": "2026-03-03T14:27:20.248331Z",
+     "shell.execute_reply": "2026-03-03T14:27:20.247235Z"
+    },
+    "papermill": {
+     "duration": 7.137336,
+     "end_time": "2026-03-03T14:27:20.250209",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:13.112873",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "name": "stderr",
+     "output_type": "stream",
+     "text": [
+      "/usr/local/lib/python3.11/dist-packages/pandas/io/formats/format.py:1458: RuntimeWarning: invalid value encountered in greater\n",
+      "  has_large_values = (abs_vals > 1e6).any()\n",
+      "/usr/local/lib/python3.11/dist-packages/pandas/io/formats/format.py:1459: RuntimeWarning: invalid value encountered in less\n",
+      "  has_small_values = ((abs_vals < 10 ** (-self.digits)) & (abs_vals > 0)).any()\n",
+      "/usr/local/lib/python3.11/dist-packages/pandas/io/formats/format.py:1459: RuntimeWarning: invalid value encountered in greater\n",
+      "  has_small_values = ((abs_vals < 10 ** (-self.digits)) & (abs_vals > 0)).any()\n",
+      "/usr/local/lib/python3.11/dist-packages/pandas/io/formats/format.py:1458: RuntimeWarning: invalid value encountered in greater\n",
+      "  has_large_values = (abs_vals > 1e6).any()\n",
+      "/usr/local/lib/python3.11/dist-packages/pandas/io/formats/format.py:1459: RuntimeWarning: invalid value encountered in less\n",
+      "  has_small_values = ((abs_vals < 10 ** (-self.digits)) & (abs_vals > 0)).any()\n",
+      "/usr/local/lib/python3.11/dist-packages/pandas/io/formats/format.py:1459: RuntimeWarning: invalid value encountered in greater\n",
+      "  has_small_values = ((abs_vals < 10 ** (-self.digits)) & (abs_vals > 0)).any()\n"
+     ]
+    },
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>Country Name</th>\n",
+       "      <th>Country Code</th>\n",
+       "      <th>Indicator Name</th>\n",
+       "      <th>Indicator Code</th>\n",
+       "      <th>1970</th>\n",
+       "      <th>1971</th>\n",
+       "      <th>1972</th>\n",
+       "      <th>1973</th>\n",
+       "      <th>1974</th>\n",
+       "      <th>1975</th>\n",
+       "      <th>...</th>\n",
+       "      <th>2060</th>\n",
+       "      <th>2065</th>\n",
+       "      <th>2070</th>\n",
+       "      <th>2075</th>\n",
+       "      <th>2080</th>\n",
+       "      <th>2085</th>\n",
+       "      <th>2090</th>\n",
+       "      <th>2095</th>\n",
+       "      <th>2100</th>\n",
+       "      <th>Unnamed: 69</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>...</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.F</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>...</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.GPI</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>...</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>3</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.M</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>...</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>4</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, primary, both sex...</td>\n",
+       "      <td>SE.PRM.TENR</td>\n",
+       "      <td>54.822121</td>\n",
+       "      <td>54.894138</td>\n",
+       "      <td>56.209438</td>\n",
+       "      <td>57.267109</td>\n",
+       "      <td>57.991138</td>\n",
+       "      <td>59.36554</td>\n",
+       "      <td>...</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>NaN</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "<p>5 rows × 70 columns</p>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "  Country Name Country Code  \\\n",
+       "0   Arab World          ARB   \n",
+       "1   Arab World          ARB   \n",
+       "2   Arab World          ARB   \n",
+       "3   Arab World          ARB   \n",
+       "4   Arab World          ARB   \n",
+       "\n",
+       "                                      Indicator Name  Indicator Code  \\\n",
+       "0  Adjusted net enrolment rate, lower secondary, ...      UIS.NERA.2   \n",
+       "1  Adjusted net enrolment rate, lower secondary, ...    UIS.NERA.2.F   \n",
+       "2  Adjusted net enrolment rate, lower secondary, ...  UIS.NERA.2.GPI   \n",
+       "3  Adjusted net enrolment rate, lower secondary, ...    UIS.NERA.2.M   \n",
+       "4  Adjusted net enrolment rate, primary, both sex...     SE.PRM.TENR   \n",
+       "\n",
+       "        1970       1971       1972       1973       1974      1975  ...  2060  \\\n",
+       "0        NaN        NaN        NaN        NaN        NaN       NaN  ...   NaN   \n",
+       "1        NaN        NaN        NaN        NaN        NaN       NaN  ...   NaN   \n",
+       "2        NaN        NaN        NaN        NaN        NaN       NaN  ...   NaN   \n",
+       "3        NaN        NaN        NaN        NaN        NaN       NaN  ...   NaN   \n",
+       "4  54.822121  54.894138  56.209438  57.267109  57.991138  59.36554  ...   NaN   \n",
+       "\n",
+       "   2065  2070  2075  2080  2085  2090  2095  2100  Unnamed: 69  \n",
+       "0   NaN   NaN   NaN   NaN   NaN   NaN   NaN   NaN          NaN  \n",
+       "1   NaN   NaN   NaN   NaN   NaN   NaN   NaN   NaN          NaN  \n",
+       "2   NaN   NaN   NaN   NaN   NaN   NaN   NaN   NaN          NaN  \n",
+       "3   NaN   NaN   NaN   NaN   NaN   NaN   NaN   NaN          NaN  \n",
+       "4   NaN   NaN   NaN   NaN   NaN   NaN   NaN   NaN          NaN  \n",
+       "\n",
+       "[5 rows x 70 columns]"
+      ]
+     },
+     "execution_count": 3,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "sf_permits=pd.read_csv('/kaggle/input/datasets/organizations/theworldbank/education-statistics/edstats-csv-zip-32-mb-/EdStatsData.csv')\n",
+    "sf_permits.head()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "1a6c23af",
+   "metadata": {
+    "papermill": {
+     "duration": 0.004931,
+     "end_time": "2026-03-03T14:27:20.260654",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:20.255723",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "Does the dataset have any missing values?  Once you have an answer, run the code cell below to get credit for your work."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "a77a8f51",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:20.272241Z",
+     "iopub.status.busy": "2026-03-03T14:27:20.271727Z",
+     "iopub.status.idle": "2026-03-03T14:27:20.649259Z",
+     "shell.execute_reply": "2026-03-03T14:27:20.648316Z"
+    },
+    "papermill": {
+     "duration": 0.385392,
+     "end_time": "2026-03-03T14:27:20.651064",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:20.265672",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [],
+   "source": [
+    "# Check your answer (Run this code cell to receive credit!)\n",
+    "missing = sf_permits.isnull().sum()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "id": "106cbbed",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:20.663022Z",
+     "iopub.status.busy": "2026-03-03T14:27:20.662663Z",
+     "iopub.status.idle": "2026-03-03T14:27:20.667358Z",
+     "shell.execute_reply": "2026-03-03T14:27:20.666237Z"
+    },
+    "papermill": {
+     "duration": 0.012268,
+     "end_time": "2026-03-03T14:27:20.668852",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:20.656584",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [],
+   "source": [
+    "# Line below will give you a hint\n",
+    "#q1.hint()\n",
+    "missing_values = True\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "529a4e0d",
+   "metadata": {
+    "papermill": {
+     "duration": 0.004972,
+     "end_time": "2026-03-03T14:27:20.679362",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:20.674390",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "# 2) How many missing data points do we have?\n",
+    "\n",
+    "What percentage of the values in the dataset are missing?  Your answer should be a number between 0 and 100.  (If 1/4 of the values in the dataset are missing, the answer is 25.)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "id": "f686b4a1",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:20.691469Z",
+     "iopub.status.busy": "2026-03-03T14:27:20.690789Z",
+     "iopub.status.idle": "2026-03-03T14:27:21.067058Z",
+     "shell.execute_reply": "2026-03-03T14:27:21.066075Z"
+    },
+    "papermill": {
+     "duration": 0.384342,
+     "end_time": "2026-03-03T14:27:21.068855",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:20.684513",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [],
+   "source": [
+    "\n",
+    "percent_missing = (round(sf_permits.isnull().sum().sum()/np.product(sf_permits.shape))*100)\n",
+    "\n",
+    "\n",
+    "# Check your answer\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 7,
+   "id": "9bd31008",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:21.081454Z",
+     "iopub.status.busy": "2026-03-03T14:27:21.080333Z",
+     "iopub.status.idle": "2026-03-03T14:27:21.463343Z",
+     "shell.execute_reply": "2026-03-03T14:27:21.461941Z"
+    },
+    "papermill": {
+     "duration": 0.390857,
+     "end_time": "2026-03-03T14:27:21.465144",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.074287",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [],
+   "source": [
+    "percent_missing = (round(sf_permits.isnull().sum().sum()/np.product(sf_permits.shape))*100)\n",
+    "\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "67a4c66c",
+   "metadata": {
+    "papermill": {
+     "duration": 0.005175,
+     "end_time": "2026-03-03T14:27:21.475824",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.470649",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "# 3) Figure out why the data is missing\n",
+    "\n",
+    "Look at the columns **\"Street Number Suffix\"** and **\"Zipcode\"** from the [San Francisco Building Permits dataset](https://www.kaggle.com/aparnashastry/building-permit-applications-data). Both of these contain missing values. \n",
+    "- Which, if either, are missing because they don't exist? \n",
+    "- Which, if either, are missing because they weren't recorded?  \n",
+    "\n",
+    "Once you have an answer, run the code cell below."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 8,
+   "id": "6a4c8bc1",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:21.487953Z",
+     "iopub.status.busy": "2026-03-03T14:27:21.487116Z",
+     "iopub.status.idle": "2026-03-03T14:27:21.495310Z",
+     "shell.execute_reply": "2026-03-03T14:27:21.494319Z"
+    },
+    "papermill": {
+     "duration": 0.01563,
+     "end_time": "2026-03-03T14:27:21.496668",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.481038",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "data": {
+      "application/javascript": [
+       "parent.postMessage({\"jupyterEvent\": \"custom.exercise_interaction\", \"data\": {\"outcomeType\": 1, \"valueTowardsCompletion\": 0.16666666666666666, \"interactionType\": 1, \"questionType\": 4, \"questionId\": \"3_WhyDataMissing\", \"learnToolsVersion\": \"0.3.5\", \"failureMessage\": \"\", \"exceptionClass\": \"\", \"trace\": \"\"}}, \"*\")"
+      ],
+      "text/plain": [
+       "<IPython.core.display.Javascript object>"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    },
+    {
+     "data": {
+      "text/markdown": [
+       "<span style=\"color:#33cc33\">Correct:</span> \n",
+       "\n",
+       "If a value in the \"Street Number Suffix\" column is missing, it is likely because it does not exist. If a value in the \"Zipcode\" column is missing, it was not recorded."
+      ],
+      "text/plain": [
+       "Correct: \n",
+       "\n",
+       "If a value in the \"Street Number Suffix\" column is missing, it is likely because it does not exist. If a value in the \"Zipcode\" column is missing, it was not recorded."
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "# Check your answer (Run this code cell to receive credit!)\n",
+    "missing[0:10]\n",
+    "q3.check()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 9,
+   "id": "bf1a1065",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:21.509864Z",
+     "iopub.status.busy": "2026-03-03T14:27:21.509120Z",
+     "iopub.status.idle": "2026-03-03T14:27:21.515879Z",
+     "shell.execute_reply": "2026-03-03T14:27:21.515138Z"
+    },
+    "papermill": {
+     "duration": 0.01458,
+     "end_time": "2026-03-03T14:27:21.517213",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.502633",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "data": {
+      "text/plain": [
+       "Country Name           0\n",
+       "Country Code           0\n",
+       "Indicator Name         0\n",
+       "Indicator Code         0\n",
+       "1970              814642\n",
+       "1971              851393\n",
+       "1972              851311\n",
+       "1973              851385\n",
+       "1974              851200\n",
+       "1975              799624\n",
+       "dtype: int64"
+      ]
+     },
+     "execution_count": 9,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "# Line below will give you a hint\n",
+    "#q3.hint()\n",
+    "missing[0:10]"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "54ed8580",
+   "metadata": {
+    "papermill": {
+     "duration": 0.005841,
+     "end_time": "2026-03-03T14:27:21.528756",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.522915",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "# 4) Drop missing values: rows\n",
+    "\n",
+    "If you removed all of the rows of `sf_permits` with missing values, how many rows are left?\n",
+    "\n",
+    "**Note**: Do not change the value of `sf_permits` when checking this.  "
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 10,
+   "id": "662755dd",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:21.541411Z",
+     "iopub.status.busy": "2026-03-03T14:27:21.540668Z",
+     "iopub.status.idle": "2026-03-03T14:27:21.887879Z",
+     "shell.execute_reply": "2026-03-03T14:27:21.887067Z"
+    },
+    "papermill": {
+     "duration": 0.355416,
+     "end_time": "2026-03-03T14:27:21.889569",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.534153",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [],
+   "source": [
+    "# TODO: Your code here!\n",
+    "\n",
+    "rows=sf_permits.dropna()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "53c0d1c7",
+   "metadata": {
+    "papermill": {
+     "duration": 0.005035,
+     "end_time": "2026-03-03T14:27:21.900545",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.895510",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "Once you have an answer, run the code cell below."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 11,
+   "id": "31fd76a3",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:21.912605Z",
+     "iopub.status.busy": "2026-03-03T14:27:21.912266Z",
+     "iopub.status.idle": "2026-03-03T14:27:22.268546Z",
+     "shell.execute_reply": "2026-03-03T14:27:22.267557Z"
+    },
+    "papermill": {
+     "duration": 0.364116,
+     "end_time": "2026-03-03T14:27:22.269935",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:21.905819",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "data": {
+      "application/javascript": [
+       "parent.postMessage({\"jupyterEvent\": \"custom.exercise_interaction\", \"data\": {\"outcomeType\": 1, \"valueTowardsCompletion\": 0.16666666666666666, \"interactionType\": 1, \"questionType\": 4, \"questionId\": \"4_DropMissingRows\", \"learnToolsVersion\": \"0.3.5\", \"failureMessage\": \"\", \"exceptionClass\": \"\", \"trace\": \"\"}}, \"*\")"
+      ],
+      "text/plain": [
+       "<IPython.core.display.Javascript object>"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    },
+    {
+     "data": {
+      "text/markdown": [
+       "<span style=\"color:#33cc33\">Correct:</span> \n",
+       "\n",
+       "There are no rows remaining in the dataset!"
+      ],
+      "text/plain": [
+       "Correct: \n",
+       "\n",
+       "There are no rows remaining in the dataset!"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "# Check your answer (Run this code cell to receive credit!)\n",
+    "rows=sf_permits.dropna()\n",
+    "q4.check()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 12,
+   "id": "1a673144",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:22.282977Z",
+     "iopub.status.busy": "2026-03-03T14:27:22.282257Z",
+     "iopub.status.idle": "2026-03-03T14:27:22.286522Z",
+     "shell.execute_reply": "2026-03-03T14:27:22.285520Z"
+    },
+    "papermill": {
+     "duration": 0.01219,
+     "end_time": "2026-03-03T14:27:22.287861",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:22.275671",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [],
+   "source": [
+    "# Line below will give you a hint\n",
+    "#q4.hint()\n",
+    "remaining_rows=0"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "86650fb4",
+   "metadata": {
+    "papermill": {
+     "duration": 0.005782,
+     "end_time": "2026-03-03T14:27:22.299542",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:22.293760",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "# 5) Drop missing values: columns\n",
+    "\n",
+    "Now try removing all the columns with empty values.  \n",
+    "- Create a new DataFrame called `sf_permits_with_na_dropped` that has all of the columns with empty values removed.  \n",
+    "- How many columns were removed from the original `sf_permits` DataFrame? Use this number to set the value of the `dropped_columns` variable below."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 13,
+   "id": "2665fde6",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:22.312486Z",
+     "iopub.status.busy": "2026-03-03T14:27:22.311699Z",
+     "iopub.status.idle": "2026-03-03T14:27:22.682555Z",
+     "shell.execute_reply": "2026-03-03T14:27:22.681646Z"
+    },
+    "papermill": {
+     "duration": 0.378683,
+     "end_time": "2026-03-03T14:27:22.683941",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:22.305258",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "data": {
+      "application/javascript": [
+       "parent.postMessage({\"jupyterEvent\": \"custom.exercise_interaction\", \"data\": {\"outcomeType\": 2, \"failureMessage\": \"Expected `sf_permits_with_na_dropped` to have length 198900 but was actually 886930\", \"interactionType\": 1, \"questionType\": 1, \"questionId\": \"5_DropMissingCols\", \"learnToolsVersion\": \"0.3.5\", \"valueTowardsCompletion\": 0.0, \"exceptionClass\": \"\", \"trace\": \"\"}}, \"*\")"
+      ],
+      "text/plain": [
+       "<IPython.core.display.Javascript object>"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    },
+    {
+     "data": {
+      "text/markdown": [
+       "<span style=\"color:#cc3333\">Incorrect:</span> Expected `sf_permits_with_na_dropped` to have length 198900 but was actually 886930"
+      ],
+      "text/plain": [
+       "Incorrect: Expected `sf_permits_with_na_dropped` to have length 198900 but was actually 886930"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "# TODO: Your code here\n",
+    "sf_permits_with_na_dropped =sf_permits.dropna(axis=1)\n",
+    "\n",
+    "dropped_columns = sf_permits.shape[1]-sf_permits_with_na_dropped.shape[1]\n",
+    "\n",
+    "# Check your answer\n",
+    "q5.check()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 14,
+   "id": "67d14147",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:22.697797Z",
+     "iopub.status.busy": "2026-03-03T14:27:22.697207Z",
+     "iopub.status.idle": "2026-03-03T14:27:22.707511Z",
+     "shell.execute_reply": "2026-03-03T14:27:22.706226Z"
+    },
+    "papermill": {
+     "duration": 0.018988,
+     "end_time": "2026-03-03T14:27:22.709288",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:22.690300",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>Country Name</th>\n",
+       "      <th>Country Code</th>\n",
+       "      <th>Indicator Name</th>\n",
+       "      <th>Indicator Code</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.F</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.GPI</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>3</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.M</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>4</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, primary, both sex...</td>\n",
+       "      <td>SE.PRM.TENR</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "  Country Name Country Code  \\\n",
+       "0   Arab World          ARB   \n",
+       "1   Arab World          ARB   \n",
+       "2   Arab World          ARB   \n",
+       "3   Arab World          ARB   \n",
+       "4   Arab World          ARB   \n",
+       "\n",
+       "                                      Indicator Name  Indicator Code  \n",
+       "0  Adjusted net enrolment rate, lower secondary, ...      UIS.NERA.2  \n",
+       "1  Adjusted net enrolment rate, lower secondary, ...    UIS.NERA.2.F  \n",
+       "2  Adjusted net enrolment rate, lower secondary, ...  UIS.NERA.2.GPI  \n",
+       "3  Adjusted net enrolment rate, lower secondary, ...    UIS.NERA.2.M  \n",
+       "4  Adjusted net enrolment rate, primary, both sex...     SE.PRM.TENR  "
+      ]
+     },
+     "execution_count": 14,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "# Lines below will give you a hint or solution code\n",
+    "#q5.hint()\n",
+    "#q5.solution()\n",
+    "sf_permits_with_na_dropped.head()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 15,
+   "id": "6c803132",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:22.723837Z",
+     "iopub.status.busy": "2026-03-03T14:27:22.722901Z",
+     "iopub.status.idle": "2026-03-03T14:27:22.729331Z",
+     "shell.execute_reply": "2026-03-03T14:27:22.728075Z"
+    },
+    "papermill": {
+     "duration": 0.015123,
+     "end_time": "2026-03-03T14:27:22.730803",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:22.715680",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "columns in original dataset: 70\n",
+      "\n",
+      "columns with na's dropped: 4\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(\"columns in original dataset: %d\\n\"%sf_permits.shape[1])\n",
+    "print(\"columns with na's dropped: %d\"% sf_permits_with_na_dropped.shape[1])"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "9beb0dd5",
+   "metadata": {
+    "papermill": {
+     "duration": 0.005989,
+     "end_time": "2026-03-03T14:27:22.743280",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:22.737291",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "# 6) Fill in missing values automatically\n",
+    "\n",
+    "Try replacing all the NaN's in the `sf_permits` data with the one that comes directly after it and then replacing any remaining NaN's with 0.  Set the result to a new DataFrame `sf_permits_with_na_imputed`."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 16,
+   "id": "5bdc3c8f",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:22.757657Z",
+     "iopub.status.busy": "2026-03-03T14:27:22.756609Z",
+     "iopub.status.idle": "2026-03-03T14:27:27.530860Z",
+     "shell.execute_reply": "2026-03-03T14:27:27.530026Z"
+    },
+    "papermill": {
+     "duration": 4.783054,
+     "end_time": "2026-03-03T14:27:27.532479",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:22.749425",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "data": {
+      "application/javascript": [
+       "parent.postMessage({\"jupyterEvent\": \"custom.exercise_interaction\", \"data\": {\"outcomeType\": 2, \"failureMessage\": \"Expected `sf_permits_with_na_imputed` to have length 198900 but was actually 886930\", \"interactionType\": 1, \"questionType\": 1, \"questionId\": \"6_ImputeAutomatically\", \"learnToolsVersion\": \"0.3.5\", \"valueTowardsCompletion\": 0.0, \"exceptionClass\": \"\", \"trace\": \"\"}}, \"*\")"
+      ],
+      "text/plain": [
+       "<IPython.core.display.Javascript object>"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    },
+    {
+     "data": {
+      "text/markdown": [
+       "<span style=\"color:#cc3333\">Incorrect:</span> Expected `sf_permits_with_na_imputed` to have length 198900 but was actually 886930"
+      ],
+      "text/plain": [
+       "Incorrect: Expected `sf_permits_with_na_imputed` to have length 198900 but was actually 886930"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "# TODO: Your code here\n",
+    "sf_permits_with_na_imputed = sf_permits.bfill().fillna(0)\n",
+    "\n",
+    "# Check your answer\n",
+    "q6.check()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 17,
+   "id": "635b4c74",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-03-03T14:27:27.547431Z",
+     "iopub.status.busy": "2026-03-03T14:27:27.546625Z",
+     "iopub.status.idle": "2026-03-03T14:27:28.155291Z",
+     "shell.execute_reply": "2026-03-03T14:27:28.154407Z"
+    },
+    "papermill": {
+     "duration": 0.617843,
+     "end_time": "2026-03-03T14:27:28.156917",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:27.539074",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>Country Name</th>\n",
+       "      <th>Country Code</th>\n",
+       "      <th>Indicator Name</th>\n",
+       "      <th>Indicator Code</th>\n",
+       "      <th>1970</th>\n",
+       "      <th>1971</th>\n",
+       "      <th>1972</th>\n",
+       "      <th>1973</th>\n",
+       "      <th>1974</th>\n",
+       "      <th>1975</th>\n",
+       "      <th>...</th>\n",
+       "      <th>2060</th>\n",
+       "      <th>2065</th>\n",
+       "      <th>2070</th>\n",
+       "      <th>2075</th>\n",
+       "      <th>2080</th>\n",
+       "      <th>2085</th>\n",
+       "      <th>2090</th>\n",
+       "      <th>2095</th>\n",
+       "      <th>2100</th>\n",
+       "      <th>Unnamed: 69</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2</td>\n",
+       "      <td>54.822121</td>\n",
+       "      <td>54.894138</td>\n",
+       "      <td>56.209438</td>\n",
+       "      <td>57.267109</td>\n",
+       "      <td>57.991138</td>\n",
+       "      <td>59.36554</td>\n",
+       "      <td>...</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.F</td>\n",
+       "      <td>54.822121</td>\n",
+       "      <td>54.894138</td>\n",
+       "      <td>56.209438</td>\n",
+       "      <td>57.267109</td>\n",
+       "      <td>57.991138</td>\n",
+       "      <td>59.36554</td>\n",
+       "      <td>...</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.GPI</td>\n",
+       "      <td>54.822121</td>\n",
+       "      <td>54.894138</td>\n",
+       "      <td>56.209438</td>\n",
+       "      <td>57.267109</td>\n",
+       "      <td>57.991138</td>\n",
+       "      <td>59.36554</td>\n",
+       "      <td>...</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>3</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, lower secondary, ...</td>\n",
+       "      <td>UIS.NERA.2.M</td>\n",
+       "      <td>54.822121</td>\n",
+       "      <td>54.894138</td>\n",
+       "      <td>56.209438</td>\n",
+       "      <td>57.267109</td>\n",
+       "      <td>57.991138</td>\n",
+       "      <td>59.36554</td>\n",
+       "      <td>...</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>4</th>\n",
+       "      <td>Arab World</td>\n",
+       "      <td>ARB</td>\n",
+       "      <td>Adjusted net enrolment rate, primary, both sex...</td>\n",
+       "      <td>SE.PRM.TENR</td>\n",
+       "      <td>54.822121</td>\n",
+       "      <td>54.894138</td>\n",
+       "      <td>56.209438</td>\n",
+       "      <td>57.267109</td>\n",
+       "      <td>57.991138</td>\n",
+       "      <td>59.36554</td>\n",
+       "      <td>...</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.5</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.6</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>2.7</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>...</th>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>886925</th>\n",
+       "      <td>Zimbabwe</td>\n",
+       "      <td>ZWE</td>\n",
+       "      <td>Youth illiterate population, 15-24 years, male...</td>\n",
+       "      <td>UIS.LP.AG15T24.M</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.00000</td>\n",
+       "      <td>...</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>886926</th>\n",
+       "      <td>Zimbabwe</td>\n",
+       "      <td>ZWE</td>\n",
+       "      <td>Youth literacy rate, population 15-24 years, b...</td>\n",
+       "      <td>SE.ADT.1524.LT.ZS</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.00000</td>\n",
+       "      <td>...</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>886927</th>\n",
+       "      <td>Zimbabwe</td>\n",
+       "      <td>ZWE</td>\n",
+       "      <td>Youth literacy rate, population 15-24 years, f...</td>\n",
+       "      <td>SE.ADT.1524.LT.FE.ZS</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.00000</td>\n",
+       "      <td>...</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>886928</th>\n",
+       "      <td>Zimbabwe</td>\n",
+       "      <td>ZWE</td>\n",
+       "      <td>Youth literacy rate, population 15-24 years, g...</td>\n",
+       "      <td>SE.ADT.1524.LT.FM.ZS</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.00000</td>\n",
+       "      <td>...</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>886929</th>\n",
+       "      <td>Zimbabwe</td>\n",
+       "      <td>ZWE</td>\n",
+       "      <td>Youth literacy rate, population 15-24 years, m...</td>\n",
+       "      <td>SE.ADT.1524.LT.MA.ZS</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.000000</td>\n",
+       "      <td>0.00000</td>\n",
+       "      <td>...</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "      <td>0.0</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "<p>886930 rows × 70 columns</p>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "       Country Name Country Code  \\\n",
+       "0        Arab World          ARB   \n",
+       "1        Arab World          ARB   \n",
+       "2        Arab World          ARB   \n",
+       "3        Arab World          ARB   \n",
+       "4        Arab World          ARB   \n",
+       "...             ...          ...   \n",
+       "886925     Zimbabwe          ZWE   \n",
+       "886926     Zimbabwe          ZWE   \n",
+       "886927     Zimbabwe          ZWE   \n",
+       "886928     Zimbabwe          ZWE   \n",
+       "886929     Zimbabwe          ZWE   \n",
+       "\n",
+       "                                           Indicator Name  \\\n",
+       "0       Adjusted net enrolment rate, lower secondary, ...   \n",
+       "1       Adjusted net enrolment rate, lower secondary, ...   \n",
+       "2       Adjusted net enrolment rate, lower secondary, ...   \n",
+       "3       Adjusted net enrolment rate, lower secondary, ...   \n",
+       "4       Adjusted net enrolment rate, primary, both sex...   \n",
+       "...                                                   ...   \n",
+       "886925  Youth illiterate population, 15-24 years, male...   \n",
+       "886926  Youth literacy rate, population 15-24 years, b...   \n",
+       "886927  Youth literacy rate, population 15-24 years, f...   \n",
+       "886928  Youth literacy rate, population 15-24 years, g...   \n",
+       "886929  Youth literacy rate, population 15-24 years, m...   \n",
+       "\n",
+       "              Indicator Code       1970       1971       1972       1973  \\\n",
+       "0                 UIS.NERA.2  54.822121  54.894138  56.209438  57.267109   \n",
+       "1               UIS.NERA.2.F  54.822121  54.894138  56.209438  57.267109   \n",
+       "2             UIS.NERA.2.GPI  54.822121  54.894138  56.209438  57.267109   \n",
+       "3               UIS.NERA.2.M  54.822121  54.894138  56.209438  57.267109   \n",
+       "4                SE.PRM.TENR  54.822121  54.894138  56.209438  57.267109   \n",
+       "...                      ...        ...        ...        ...        ...   \n",
+       "886925      UIS.LP.AG15T24.M   0.000000   0.000000   0.000000   0.000000   \n",
+       "886926     SE.ADT.1524.LT.ZS   0.000000   0.000000   0.000000   0.000000   \n",
+       "886927  SE.ADT.1524.LT.FE.ZS   0.000000   0.000000   0.000000   0.000000   \n",
+       "886928  SE.ADT.1524.LT.FM.ZS   0.000000   0.000000   0.000000   0.000000   \n",
+       "886929  SE.ADT.1524.LT.MA.ZS   0.000000   0.000000   0.000000   0.000000   \n",
+       "\n",
+       "             1974      1975  ...  2060  2065  2070  2075  2080  2085  2090  \\\n",
+       "0       57.991138  59.36554  ...   2.5   2.5   2.6   2.6   2.6   2.7   2.7   \n",
+       "1       57.991138  59.36554  ...   2.5   2.5   2.6   2.6   2.6   2.7   2.7   \n",
+       "2       57.991138  59.36554  ...   2.5   2.5   2.6   2.6   2.6   2.7   2.7   \n",
+       "3       57.991138  59.36554  ...   2.5   2.5   2.6   2.6   2.6   2.7   2.7   \n",
+       "4       57.991138  59.36554  ...   2.5   2.5   2.6   2.6   2.6   2.7   2.7   \n",
+       "...           ...       ...  ...   ...   ...   ...   ...   ...   ...   ...   \n",
+       "886925   0.000000   0.00000  ...   0.0   0.0   0.0   0.0   0.0   0.0   0.0   \n",
+       "886926   0.000000   0.00000  ...   0.0   0.0   0.0   0.0   0.0   0.0   0.0   \n",
+       "886927   0.000000   0.00000  ...   0.0   0.0   0.0   0.0   0.0   0.0   0.0   \n",
+       "886928   0.000000   0.00000  ...   0.0   0.0   0.0   0.0   0.0   0.0   0.0   \n",
+       "886929   0.000000   0.00000  ...   0.0   0.0   0.0   0.0   0.0   0.0   0.0   \n",
+       "\n",
+       "        2095  2100  Unnamed: 69  \n",
+       "0        2.7   2.7          0.0  \n",
+       "1        2.7   2.7          0.0  \n",
+       "2        2.7   2.7          0.0  \n",
+       "3        2.7   2.7          0.0  \n",
+       "4        2.7   2.7          0.0  \n",
+       "...      ...   ...          ...  \n",
+       "886925   0.0   0.0          0.0  \n",
+       "886926   0.0   0.0          0.0  \n",
+       "886927   0.0   0.0          0.0  \n",
+       "886928   0.0   0.0          0.0  \n",
+       "886929   0.0   0.0          0.0  \n",
+       "\n",
+       "[886930 rows x 70 columns]"
+      ]
+     },
+     "execution_count": 17,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "# Lines below will give you a hint or solution code\n",
+    "#q6.hint()\n",
+    "#q6.solution()\n",
+    "sf_permits_with_na_imputed"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "7c510f18",
+   "metadata": {
+    "papermill": {
+     "duration": 0.006552,
+     "end_time": "2026-03-03T14:27:28.170611",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:28.164059",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "# More practice\n",
+    "\n",
+    "If you're looking for more practice handling missing values:\n",
+    "\n",
+    "* Check out [this noteboook](https://www.kaggle.com/alexisbcook/missing-values) on handling missing values using scikit-learn's imputer. \n",
+    "* Look back at the \"Zipcode\" column in the `sf_permits` dataset, which has some missing values. How would you go about figuring out what the actual zipcode of each address should be? (You might try using another dataset. You can search for datasets about San Fransisco on the [Datasets listing](https://www.kaggle.com/datasets).) \n",
+    "\n",
+    "# Keep going\n",
+    "\n",
+    "In the next lesson, learn how to [**apply scaling and normalization**](https://www.kaggle.com/alexisbcook/scaling-and-normalization) to transform your data."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "1b7907d7",
+   "metadata": {
+    "papermill": {
+     "duration": 0.006523,
+     "end_time": "2026-03-03T14:27:28.183933",
+     "exception": false,
+     "start_time": "2026-03-03T14:27:28.177410",
+     "status": "completed"
+    },
+    "tags": []
+   },
+   "source": [
+    "---\n",
+    "\n",
+    "\n",
+    "\n",
+    "\n",
+    "*Have questions or comments? Visit the [course discussion forum](https://www.kaggle.com/learn/data-cleaning/discussion) to chat with other learners.*"
+   ]
+  }
+ ],
+ "metadata": {
+  "kaggle": {
+   "accelerator": "none",
+   "dataSources": [
+    {
+     "databundleVersionId": 448623,
+     "datasetId": 398,
+     "sourceId": 433131,
+     "sourceType": "datasetVersion"
+    },
+    {
+     "databundleVersionId": 21690,
+     "datasetId": 16432,
+     "sourceId": 21688,
+     "sourceType": "datasetVersion"
+    },
+    {
+     "databundleVersionId": 15893762,
+     "datasetId": 9612465,
+     "sourceId": 15016744,
+     "sourceType": "datasetVersion"
+    }
+   ],
+   "dockerImageVersionId": 31153,
+   "isGpuEnabled": false,
+   "isInternetEnabled": false,
+   "language": "python",
+   "sourceType": "notebook"
+  },
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.11.13"
+  },
+  "papermill": {
+   "default_parameters": {},
+   "duration": 27.881336,
+   "end_time": "2026-03-03T14:27:28.811688",
+   "environment_variables": {},
+   "exception": null,
+   "input_path": "__notebook__.ipynb",
+   "output_path": "__notebook__.ipynb",
+   "parameters": {},
+   "start_time": "2026-03-03T14:27:00.930352",
+   "version": "2.6.0"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
